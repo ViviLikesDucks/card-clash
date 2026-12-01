@@ -1,0 +1,92 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"><title>Card Clash</title>
+<style>
+:root{--bg:#e4eeeb;--pn:#fbfffd;--ink:#12303a;--mut:#55747a;--ln:#b9cfcb;--ac:#b27d12;--ai:#fff;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+@media(prefers-color-scheme:dark){:root:not([data-theme=light]){--bg:#0e1f2b;--pn:#16303f;--ink:#eaf3f1;--mut:#8fb0ab;--ln:#2a4a57;--ac:#e0b24a;--ai:#1a1405}}
+:root[data-theme=dark]{--bg:#0e1f2b;--pn:#16303f;--ink:#eaf3f1;--mut:#8fb0ab;--ln:#2a4a57;--ac:#e0b24a;--ai:#1a1405}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:500 15px/1.4 system-ui,-apple-system,"Segoe UI",sans-serif}
+main,header,nav{max-width:780px;margin:0 auto;padding:10px 14px}
+header{display:flex;justify-content:space-between;align-items:center}
+h1{font:700 28px Georgia,"Times New Roman",serif;margin:0;letter-spacing:.5px}
+.st{text-align:right}.st b{font-size:21px}.st span,.mut{color:var(--mut);font-size:13px}
+nav{display:flex;gap:6px;flex-wrap:wrap}
+button{font:inherit;font-weight:700;border:2px solid var(--ac);border-radius:10px;padding:9px 14px;background:var(--ac);color:var(--ai);cursor:pointer}
+button:focus-visible{outline:3px solid var(--ink);outline-offset:2px}
+button:disabled{opacity:.4;cursor:default}
+button.t{background:transparent;color:var(--ink);border-color:var(--ln)}button.t.on{border-color:var(--ac);color:var(--ac)}
+.pn{background:var(--pn);border:2px solid var(--ln);border-radius:14px;padding:12px;margin:0 0 10px}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center;justify-content:space-between}
+.g{display:grid;grid-template-columns:repeat(auto-fill,minmax(104px,1fr));gap:8px}
+.cd{background:var(--pn);border:3px solid var(--c);border-radius:12px;padding:6px 4px;text-align:center;font-size:12px;position:relative}
+.cd .e{font-size:34px;line-height:1.1}.cd .n{font-weight:700}.cd small{display:block;color:var(--c);font-weight:700}
+.cd.lk{opacity:.35;filter:grayscale(1)}.cd.dk{box-shadow:0 0 0 4px var(--ac)}.cd.dead{opacity:.25}
+.cd[data-a]{cursor:pointer}.nw{position:absolute;top:2px;right:5px;color:var(--ac);font-weight:800}
+.bar{height:6px;background:var(--ln);border-radius:4px;overflow:hidden;margin-top:3px}.bar i{display:block;height:100%;background:#3cb26a}
+h2{font:700 19px Georgia,"Times New Roman",serif;margin:16px 0 6px}
+@media(prefers-reduced-motion:no-preference){.bar i{transition:width .4s}}
+</style></head><body>
+<header><h1>Card Clash</h1><div class="st"><b id="c"></b><br><span id="i"></span></div></header>
+<nav id="nav"></nav><main id="v"></main>
+<script>
+const RN=["Common","Uncommon","Rare","Epic","Legendary","Mythic"],RC=["#8a93a3","#3fae5f","#3d8fe8","#a35cf0","#e8960f","#e84a68"];
+const ATK=[4,6,9,13,19,28],HP=[14,20,28,40,58,85],INC=[.2,.6,2,6,20,70],RAR=[0,0,0,1,1,1,2,2,3,3,4,5];
+const PRICE=[50,120,300,700,1500,3500,8000,18000,40000,100000];
+const WD=[["Meadow","🌿","Elder Treant","🐰 Hopper,🐝 Bumble,🐞 Ladybug,🦊 Foxling,🐗 Boarback,🦌 Stag,🦉 Owlseer,🐻 Grizzly,🦅 Skyhawk,🐺 Moonwolf,🦄 Unicorn,🐲 Verdant Drake"],
+["Desert","🏜️","Scarab Pharaoh","🦎 Gecko,🦂 Scorpion,🐪 Dunecamel,🦇 Dusk Bat,🐍 Sandviper,🦔 Spinecurl,🐆 Sandcat,🦏 Duneram,🦈 Sandshark,🧞 Genie,🐉 Dune Wyrm,🏺 Sun Sphinx"],
+["Frostlands","❄️","Frost Wyrm","🐧 Pengu,🦭 Seal Pup,🐇 Snow Hare,🦌 Rimedeer,🐺 Ice Wolf,🦣 Mammoth,🐻‍❄️ Polar Bear,🦉 Snow Owl,🧊 Ice Golem,🦅 Blizzard Hawk,🧜 Frost Siren,🐲 Glacier Drake"],
+["Volcano","🌋","Magma Titan","🦎 Ember Newt,🐜 Fire Ant,🦂 Ash Scorpion,🐗 Cinder Boar,🦇 Soot Bat,🐍 Lava Snake,🔥 Flame Imp,🦁 Magma Lion,🐅 Inferno Tiger,👹 Oni,🦅 Phoenix,🐉 Obsidian Dragon"],
+["Void","🌌","Void Emperor","👾 Blip,🪲 Star Beetle,🐙 Dark Squid,🦑 Nebula Kraken,🐋 Cosmic Whale,🛸 Scout Saucer,👽 Grey Envoy,🤖 Null Bot,💀 Wraith,🌠 Comet Fox,👁️ Watcher,☄️ World Eater"]];
+const CARDS=[];WD.forEach((w,wi)=>w[3].split(",").forEach((s,i)=>{const r=RAR[i],sc=Math.pow(1.8,wi),sp=s.indexOf(" ");CARDS.push({id:wi*12+i,w:wi,r,e:s.slice(0,sp),n:s.slice(sp+1),atk:Math.round(ATK[r]*sc),hp:Math.round(HP[r]*sc),inc:INC[r]*Math.pow(5,wi)})}));
+let S={};try{S=JSON.parse(localStorage.getItem("cclash1"))||{}}catch(e){}
+S=Object.assign({c:100,cards:{},deck:[],uw:0,b:[0,0,0,0,0],t:Date.now(),ts:-1,tw:0,tr:""},S);
+if(!Object.keys(S.cards).length){S.cards={0:1,1:1,2:1};S.deck=[0,1,2]}
+const save=()=>{try{localStorage.setItem("cclash1",JSON.stringify(S))}catch(e){}};
+const $=id=>document.getElementById(id);
+const fmt=n=>n<10?n.toFixed(1).replace(".0",""):n>=1e6?(n/1e6).toFixed(1)+"M":n>=1e4?(n/1e3).toFixed(1)+"K":Math.floor(n).toLocaleString("en-US");
+const mmss=ms=>{const s=Math.ceil(ms/1000);return Math.floor(s/60)+":"+String(s%60).padStart(2,"0")};
+const mul=a=>()=>{a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296};
+const inc=()=>CARDS.reduce((s,c)=>{const n=S.cards[c.id]||0;return n?s+c.inc*(1+.25*Math.min(n-1,4)):s},0);
+const deck=()=>S.deck.filter(i=>S.cards[i]).map(i=>CARDS[i]);
+const auto=()=>{S.deck=CARDS.filter(c=>S.cards[c.id]).sort((a,b)=>b.atk+b.hp-a.atk-a.hp).slice(0,3).map(c=>c.id)};
+const wts=k=>[60-4*k,26,9+1.2*k,4+1.4*k,1+.7*k,.15+.3*k];
+const reward=(w,L)=>Math.round(30*(L+1)*Math.pow(5,w)*(L==4?3:1));
+const bname=(w,L)=>WD[w][0]+" "+["Scout","Brawler","Knight","Champion"][L];
+let tab="packs",bw=0,bt=null,last=null,tk=0;
+function bot(w,L,r){const R=L<4?[L,Math.max(L-1,0),Math.max(L-1,0)]:[5,4,3],m=L<4?1+.1*L:1.35;return R.map(q=>{const p=CARDS.filter(c=>c.w==w&&c.r==q),c=p[Math.floor(r()*p.length)];return{...c,atk:Math.round(c.atk*m),hp:Math.round(c.hp*m)}})}
+function sim(P,E){const A=P.map(c=>({...c,h:c.hp})),B=E.map(c=>({...c,h:c.hp})),a=[...A],b=[...B],snap=t=>({a:A.map(c=>c.h),b:B.map(c=>c.h),t}),f=[snap("Fight!")];let n=0;
+while(a.length&&b.length&&n++<80){const x=a[0],y=b[0],dx=Math.max(1,Math.round(x.atk*(.85+Math.random()*.3))),dy=Math.max(1,Math.round(y.atk*(.85+Math.random()*.3)));y.h-=dx;x.h-=dy;f.push(snap(`${x.e} ${x.n} hits for ${dx}, ${y.e} ${y.n} hits back for ${dy}`));if(y.h<=0)b.shift();if(x.h<=0)a.shift()}
+return{win:a.length>0&&b.length==0,frames:f}}
+function openPack(k){const w=k>>1;if(S.c<PRICE[k]||S.uw<w)return;S.c-=PRICE[k];const wt=wts(k),tot=wt.reduce((a,b)=>a+b),res=[];
+for(let n=0;n<3;n++){let x=Math.random()*tot,r=0;while(r<5&&x>=wt[r]){x-=wt[r];r++}const p=CARDS.filter(c=>c.w==w&&c.r==r),c=p[Math.random()*p.length|0];res.push({c,nw:!S.cards[c.id]});S.cards[c.id]=(S.cards[c.id]||0)+1}
+last=res;if(S.deck.length<3)auto()}
+function fight(L){const d=deck();if(d.length<3||bt)return;const w=bw,B=bot(w,L,Math.random),r=sim(d,B);bt={B,d,r,i:0,nm:L==4?"👑 "+WD[w][2]:bname(w,L),rw:reward(w,L)};
+const iv=setInterval(()=>{bt.i++;if(bt.i>=r.frames.length-1){clearInterval(iv);if(r.win){S.c+=bt.rw;S.b[w]=Math.max(S.b[w],L+1);if(L==4&&w<4)S.uw=Math.max(S.uw,w+1)}save()}render()},550)}
+const tState=()=>{const n=Date.now(),s=Math.floor(n/1200000),el=n-s*1200000,open=el<300000;return{s,open,left:open?300000-el:(s+1)*1200000-n}};
+function enter(){const t=tState(),d=deck();if(!t.open||S.ts==t.s||d.length<3)return;const r=mul(t.s),w=Math.min(S.uw,4);let win=0;const ls=[];
+for(let i=0;i<3;i++){const L=i+1,x=sim(d,bot(w,L,r));ls.push(`Round ${i+1} vs ${bname(w,L)}: ${x.win?"✅ won":"❌ lost"}`);if(!x.win)break;win++}
+const pr=Math.round((200*win+(win==3?1500:0))*Math.pow(5,w));S.c+=pr;S.ts=t.s;if(win==3)S.tw++;S.tr=ls.join("<br>")+`<br><b>${win==3?"🏆 Champion!":"Eliminated"} · +🪙 ${fmt(pr)}</b>`}
+const cd=(c,o={})=>`<div class="cd${o.k||""}" style="--c:${RC[c.r]}" ${o.a?`data-a="${o.a}" data-i="${c.id}"`:""}><div class="e">${c.e}</div><div class="n">${c.n}</div><small>${RN[c.r]}</small><div>⚔️${c.atk} ❤️${c.hp}</div>${o.x||""}</div>`;
+function btl(){const f=bt.r.frames[Math.min(bt.i,bt.r.frames.length-1)],end=bt.i>=bt.r.frames.length-1;
+const row=(L,H)=>`<div class="g">${L.map((c,i)=>`<div class="cd${H[i]<=0?" dead":""}" style="--c:${RC[c.r]}"><div class="e">${c.e}</div><div class="n">${c.n}</div><div>⚔️${c.atk} ❤️${Math.max(0,H[i])}/${c.hp}</div><div class="bar"><i style="width:${Math.max(0,H[i])/c.hp*100}%"></i></div></div>`).join("")}</div>`;
+return `<div class="pn"><b>${bt.nm}</b>${row(bt.B,f.b)}<div style="text-align:center;margin:10px 0">⚔️ ${f.t}</div>${row(bt.d,f.a)}${end?`<h2>${bt.r.win?"🏆 Victory! +🪙 "+fmt(bt.rw):"💀 Defeat. Try a stronger deck."}</h2><button data-a="ok">Continue</button>`:""}</div>`}
+const tabs={
+packs(){const h=last?`<div class="pn"><b>You got</b><div class="g" style="margin-top:8px">${last.map(x=>cd(x.c,{x:x.nw?'<span class="nw">NEW</span>':""})).join("")}</div></div>`:"";
+return h+WD.map((w,wi)=>`<h2>${w[1]} ${w[0]}${S.uw<wi?" 🔒 beat the previous boss to unlock":""}</h2>`+[0,1].map(j=>{const k=wi*2+j,wt=wts(k),t=wt.reduce((a,b)=>a+b);
+return `<div class="pn row"><div><b>${w[0]} ${j?"Elite ":""}Pack</b><div class="mut">3 cards · Rare or better ${(100*(wt[2]+wt[3]+wt[4]+wt[5])/t).toFixed(0)}% · Mythic ${(100*wt[5]/t).toFixed(1)}%</div></div><button data-a="buy" data-i="${k}" data-cost="${PRICE[k]}" ${S.c<PRICE[k]||S.uw<wi?"disabled":""}>🪙 ${fmt(PRICE[k])}</button></div>`}).join("")).join("")},
+coll(){return `<div class="pn"><b>Your deck</b> <span class="mut">Tap cards below to add or remove (3 cards)</span><div class="g" style="margin:8px 0">${deck().map(c=>cd(c,{a:"dk",k:" dk"})).join("")||'<span class="mut">No cards yet</span>'}</div><button class="t" data-a="auto">Pick best deck</button></div><div class="mut">Your collection earns 🪙 ${fmt(inc())} every second. Each duplicate adds 25% to that card’s income, up to 4 duplicates.</div>`
++WD.map((w,wi)=>{const l=CARDS.filter(c=>c.w==wi);return `<h2>${w[1]} ${w[0]} · ${l.filter(c=>S.cards[c.id]).length}/12</h2><div class="g">${l.map(c=>{const n=S.cards[c.id];return n?cd(c,{a:"dk",k:S.deck.includes(c.id)?" dk":"",x:`<div class="mut">x${n} · 🪙${fmt(c.inc*(1+.25*Math.min(n-1,4)))}/s</div>`}):`<div class="cd lk" style="--c:${RC[c.r]}"><div class="e">❓</div><small>${RN[c.r]}</small></div>`}).join("")}</div>`}).join("")},
+battle(){if(bt)return btl();const w=bw;
+return `<div class="row" style="justify-content:flex-start;margin-bottom:10px">${WD.map((x,i)=>`<button class="t${i==w?" on":""}" data-a="w" data-i="${i}" ${S.uw<i?"disabled":""}>${x[1]} ${x[0]}</button>`).join("")}</div>`
++[0,1,2,3,4].map(L=>{const p=bot(w,L,()=>.5).reduce((s,c)=>s+c.atk+c.hp,0);return `<div class="pn row"><div><b>${L==4?"👑 Boss: "+WD[w][2]:bname(w,L)}</b><div class="mut">Power ${p} · Reward 🪙 ${fmt(reward(w,L))}${S.b[w]>L?" · ✅ Beaten":""}</div></div><button data-a="f" data-i="${L}" ${L>S.b[w]?"disabled":""}>Fight</button></div>`}).join("")
++`<div class="mut">Your deck power: ${deck().reduce((s,c)=>s+c.atk+c.hp,0)}. Beat each bot in order. The boss unlocks the next world.</div>`},
+tour(){const t=tState();return `<div class="pn"><b>🏟️ Tournament</b><div class="mut">Starts every 20 minutes and is open for the first 5. Win 3 rounds to be champion. Titles won: ${S.tw}</div><h2 id="tt">${t.open?"Open now · closes in "+mmss(t.left):"Next tournament in "+mmss(t.left)}</h2><button data-a="enter" ${t.open&&S.ts!=t.s?"":"disabled"}>${S.ts==t.s?"Already entered":"Enter with my deck"}</button></div>${S.tr?`<div class="pn"><b>Last result</b><div>${S.tr}</div></div>`:""}`}};
+function hud(){$("c").textContent="🪙 "+fmt(S.c);$("i").textContent="+"+fmt(inc())+" per second";document.querySelectorAll("[data-cost]").forEach(b=>b.disabled=S.c<+b.dataset.cost||S.uw<(b.dataset.i>>1))}
+function render(){hud();$("nav").innerHTML=[["packs","📦 Packs"],["coll","🃏 Cards"],["battle","⚔️ Battle"],["tour","🏟️ Tournament"]].map(([k,l])=>`<button class="t${k==tab?" on":""}" data-a="tab" data-i="${k}">${l}</button>`).join("");$("v").innerHTML=tabs[tab]()}
+document.onclick=e=>{const t=e.target.closest("[data-a]");if(!t||t.disabled)return;const a=t.dataset.a,i=t.dataset.i;
+if(a=="tab"){tab=i;if(i!="packs")last=null}else if(a=="buy")openPack(+i);else if(a=="dk"){const id=+i,x=S.deck.indexOf(id);if(x>=0)S.deck.splice(x,1);else{if(S.deck.length>=3)S.deck.shift();S.deck.push(id)}}
+else if(a=="auto")auto();else if(a=="w")bw=+i;else if(a=="f")fight(+i);else if(a=="ok")bt=null;else if(a=="enter")enter();save();render()};
+const now=Date.now();S.c+=Math.min((now-S.t)/1000,3600)*inc();S.t=now;let t0=tState(),lo=t0.open,ls=t0.s;
+setInterval(()=>{S.c+=inc();S.t=Date.now();if(++tk%5==0)save();hud();const t=tState();if(tab=="tour"){if(t.open!=lo||t.s!=ls)render();else if($("tt"))$("tt").textContent=(t.open?"Open now · closes in ":"Next tournament in ")+mmss(t.left)}lo=t.open;ls=t.s},1000);
+render();
+</script></body></html>
